@@ -1,0 +1,26 @@
+services:
+  db_taaberto:
+    image: postgis/postgis:18-3.6-alpine
+    container_name: postgres_taaberto
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASS}
+      POSTGRES_DB: ${DB_NAME}
+    ports:
+      - "5435:5432"
+    volumes:
+      - postgis_data:/var/lib/postgresql
+
+  redis_cache:
+    image: redis:alpine
+    container_name: redis_taaberto
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+volumes:
+  postgis_data:
+  redis_data:

@@ -1,0 +1,23 @@
+generator client {
+  provider        = "prisma-client"
+  output          = "../generated/prisma"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  extensions = [postgis]
+}
+
+
+model Establishment {
+  id        String   @id @default(uuid())
+  name      String
+  category  String
+  isOpen    Boolean  @default(false)
+  latitude  Float
+  longitude Float
+  geom      Unsupported("geometry(Point, 4326)")?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
