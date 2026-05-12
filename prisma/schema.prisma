@@ -4,11 +4,34 @@ generator client {
   previewFeatures = ["postgresqlExtensions"]
 }
 
+
 datasource db {
   provider   = "postgresql"
   extensions = [postgis]
 }
 
+
+enum Role {
+  USER
+  OWNER
+  ADMIN
+}
+
+enum Status {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+
+model User {
+  id    String @id @default(uuid())
+  name  String
+  email String @unique
+  password String
+  role Role @default(USER)
+  submitedEstablishments Establishment[]
+}
 
 model Establishment {
   id        String   @id @default(uuid())
@@ -20,4 +43,18 @@ model Establishment {
   geom      Unsupported("geometry(Point, 4326)")?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  status Status @default(PENDING)
+  submitedById String
+  submitedBy User @relation(fields: [submitedById], references: [id])
+  operatingHours OperatingHours[]
+
+}
+
+model OperatingHours {
+  id Int @id @default(autoincrement())
+  dayOfWeek Int
+  openTime String
+  closeTime String
+  establishmentId String
+  establishment Establishment @relation(fields: [establishmentId], references: [id], onDelete: Cascade)
 }

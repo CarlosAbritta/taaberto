@@ -1,4 +1,4 @@
-# 📍 Tá Aberto - Backend MVP
+# 📍 Tá Aberto - Backend (API V2)
 
 > O seu radar inteligente para a vida noturna e serviços 24 horas.
 
@@ -7,75 +7,67 @@
 [![Prisma](https://img.shields.io/badge/Prisma-7.x-2D3748.svg)](https://www.prisma.io/)
 [![PostGIS](https://img.shields.io/badge/PostGIS-18.x-336791.svg)](https://postgis.net/)
 [![Redis](https://img.shields.io/badge/Redis-Latest-DC382D.svg)](https://redis.io/)
+[![Argon2](https://img.shields.io/badge/Security-Argon2-black.svg)](https://github.com/ranisalt/node-argon2)
+[![JWT](https://img.shields.io/badge/Auth-JWT-magenta.svg)](https://jwt.io/)
 
 ## 📌 Visão Geral do Projeto
-Este projeto é o MVP (Minimum Viable Product) de uma plataforma de geolocalização em tempo real focada na "vida noturna". 
+Este projeto é uma plataforma de geolocalização em tempo real focada na "vida noturna". O sistema utiliza um motor de busca espacial de alta performance combinado com inteligência temporal para entregar apenas os estabelecimentos que estão fisicamente abertos no momento exato da busca.
 
-O objetivo é resolver o problema de encontrar estabelecimentos abertos durante a madrugada (lanchonetes, farmácias, postos de combustíveis, conveniências). A Prova de Conceito (PoC) está sendo validada na cidade de **Toledo, Paraná**, mapeando a infraestrutura local para atender estudantes e trabalhadores noturnos.
+## 🚀 Arquitetura e Tecnologias (V2)
 
-## 🚀 Funcionalidades Atuais
-- **Cadastro de Estabelecimentos:** Registro de locais com suporte avançado a dados geográficos (`ST_MakePoint`).
-- **Busca por Raio de Proximidade:** Retorna locais abertos próximos à localização do usuário em altíssima performance usando funções espaciais reais (`ST_DWithin`).
-- **Cache de Alta Performance:** Integração com Redis para evitar sobrecarga no banco principal em horários de pico.
-- **Global Error Handling:** Arquitetura limpa para tratamento centralizado de exceções HTTP.
+A V2 introduziu uma arquitetura robusta de Gestão e Segurança:
 
-## 🛠 Stack Tecnológica
-- **Linguagem:** Node.js com TypeScript
-- **Framework:** Express (com Arquitetura Modular em Controllers/Services)
-- **Banco de Dados:** PostgreSQL com a extensão espacial **PostGIS**
-- **ORM:** Prisma v7 (Utilizando o Driver Adapter nativo `@prisma/adapter-pg`)
-- **Cache:** Redis via `ioredis`
-- **Infraestrutura Local:** Docker & Docker Compose
+- **Segurança Padrão Ouro:** Senhas criptografadas com `Argon2` (resistente a ataques GPU/ASIC).
+- **Autenticação:** Sistema de Login via `JSON Web Tokens (JWT)`.
+- **Motor do Tempo (SQL Puro):** A API calcula dinamicamente se um estabelecimento de vida noturna está aberto cruzando o horário do servidor (timezone local) com o horário de fechamento, resolvendo nativamente o "Problema da Madrugada" (locais que abrem em um dia e fecham no outro).
+- **Moderação de Conteúdo:** O administrador precisa aprovar locais cadastrados pela comunidade antes que eles apareçam no radar.
+- **Relacionamento em Cascata:** Deleção segura de estabelecimentos limpando todo o histórico de horários (`onDelete: Cascade`).
+- **Cache-Aside (Redis):** Buscas repetidas num mesmo raio geográfico não tocam no banco de dados durante 60 segundos.
 
-## ⚙️ Como rodar o projeto localmente
+## 📦 Variáveis de Ambiente (.env)
 
-### 1. Pré-requisitos
-- Node.js instalado (Recomendado v22+)
-- Docker e Docker Compose instalados
+Crie um arquivo `.env` na raiz:
 
-### 2. Passos para Execução
-
-Clone o repositório:
-```bash
-git clone git@github.com:CarlosAbritta/taaberto.git
-cd taaberto
-```
-
-Instale as dependências:
-```bash
-npm install
-```
-
-Suba a infraestrutura pesada (Bancos de dados):
-```bash
-sudo docker compose up -d
-```
-
-Configure as variáveis de ambiente criando o arquivo `.env` na raiz:
 ```env
 DB_USER=postgres
-DB_PASS=azibutebritania
+DB_PASS=sua_senha_segura
 DB_NAME=taaberto
-DATABASE_URL="postgresql://postgres:azibutebritania@localhost:5435/taaberto?schema=public"
+DATABASE_URL="postgresql://${DB_USER}:${DB_PASS}@localhost:5435/${DB_NAME}?schema=public"
+
+# Chave secreta para assinatura dos tokens JWT
+JWT_SECRET=super_secret_key_change_in_production
 ```
 
-Crie o banco e aplique as tipagens espaciais:
-```bash
-npx prisma migrate dev
-```
+## 🛠️ Como Rodar
 
-Inicie o servidor de desenvolvimento:
-```bash
-npm run dev
-```
+1. **Suba a infraestrutura (PostGIS + Redis):**
+   ```bash
+   sudo docker compose up -d
+   ```
+2. **Instale as dependências:**
+   ```bash
+   npm install
+   ```
+3. **Crie as tabelas no banco de dados:**
+   ```bash
+   npx prisma migrate dev
+   ```
+4. **Inicie o servidor de desenvolvimento:**
+   ```bash
+   npm run dev
+   ```
 
-A API estará respondendo em `http://localhost:3000`.
+A API estará rodando em `http://localhost:3000`.
 
 ## 🌐 Endpoints Principais
 
-- `GET /establishments` - Lista todos os estabelecimentos
-- `POST /establishments` - Cadastra um novo estabelecimento
-- `GET /establishments/nearby?latitude=-24.72&longitude=-53.74&radiusInMeters=5000` - Busca estabelecimentos num raio X com cache via Redis ativo.
+- `POST /users/register`: Cria uma conta de usuário.
+- `POST /users/login`: Retorna o token JWT.
+- `POST /establishments`: (Auth Required) Cadastra um local (Entra como `PENDING`).
+- `PATCH /establishments/:id/approve`: (Admin Required) Aprova um local.
+- `POST /establishments/:id/operating-hours`: (Auth Required) Cadastra um horário para um dia específico.
+- `DELETE /establishments/:id`: (Auth Required) Deleta o local em cascata.
+- `GET /establishments/nearby?latitude=X&longitude=Y&radiusInMeters=Z`: Retorna os locais aprovados, abertos no exato momento, cacheados no Redis.
 
 ---
-*Construído com dedicação e boas práticas de Engenharia de Software.*
+*Construído com arquitetura de alta performance.*
